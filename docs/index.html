@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar à billets</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --surface-2: #f3f3f3;
+  --ink: #191919; --ink-2: #666666; --ink-3: #8a8a8a;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+  --accent: #257de0; --accent-soft: #b6d5f8; --accent-wash: rgba(37,125,224,0.10);
+  --good: #0aac23; --good-text: #006c10; --serious: #f18a59; --neutral: #a8a8a8;
+  --spark: #9c9c9c; --banner: #fff6e5; --banner-ink: #6b4500;
+  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --surface-2: #222222;
+    --ink: #efefef; --ink-2: #9c9c9c; --ink-3: #7a7a7a;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --accent: #338ced; --accent-soft: #1757ac; --accent-wash: rgba(51,140,237,0.14);
+    --good: #0aac23; --good-text: #53c556; --serious: #f18a59; --neutral: #6e6e6e;
+    --spark: #7a7a7a; --banner: #2a2110; --banner-ink: #f5d9a3;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --surface-2: #222222;
+    --ink: #efefef; --ink-2: #9c9c9c; --ink-3: #7a7a7a;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --accent: #338ced; --accent-soft: #1757ac; --accent-wash: rgba(51,140,237,0.14);
+    --good: #0aac23; --good-text: #53c556; --serious: #f18a59; --neutral: #6e6e6e;
+    --spark: #7a7a7a; --banner: #2a2110; --banner-ink: #f5d9a3;
+    --shadow: none;
+}
+:root[data-theme="light"] { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+a { color: var(--accent); }
+button, input, select { font: inherit; color: inherit; }
+
+/* En-tête */
+header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+h1 { font-size: 28px; font-weight: 650; letter-spacing: -0.02em; margin: 0; display: flex; align-items: center; gap: 10px; }
+h1 .logo { width: 34px; height: 34px; border-radius: 9px; background: var(--accent); display: grid; place-items: center; }
+h1 .logo svg { width: 20px; height: 20px; fill: #fff; }
+.meta { color: var(--ink-2); font-size: 14px; }
+.banner { background: var(--banner); color: var(--banner-ink); border-radius: 10px; padding: 10px 14px; font-size: 14px; margin-bottom: 18px; display: flex; gap: 10px; align-items: baseline; }
+.banner strong { white-space: nowrap; }
+
+/* Filtres */
+.filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 22px; box-shadow: var(--shadow); }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field > span { font-size: 12px; color: var(--ink-2); font-weight: 550; }
+.field select, .field input[type=search] { height: 36px; border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 0 10px; min-width: 150px; }
+.field input[type=search] { min-width: 200px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { height: 30px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 13.5px; }
+.chip:hover { background: var(--surface-2); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.budget { display: flex; align-items: center; gap: 8px; height: 36px; }
+.budget input { width: 140px; accent-color: var(--accent); }
+.budget output { font-variant-numeric: tabular-nums; min-width: 64px; font-weight: 600; }
+.toggle { display: flex; align-items: center; gap: 7px; height: 36px; cursor: pointer; user-select: none; }
+.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
+.tag { display: inline-block; font-size: 11px; font-weight: 550; line-height: 18px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--ink-2); margin-left: 8px; vertical-align: 2px; }
+.flag { width: 20px; height: 15px; border-radius: 2px; vertical-align: -2px; margin-right: 6px; box-shadow: 0 0 0 1px var(--border); object-fit: cover; }
+.deal .flag { width: 18px; height: 13.5px; }
+.logo-cie { display: inline-flex; align-items: center; justify-content: center; vertical-align: -4px; margin-right: 6px; width: 48px; height: 18px; }
+.logo-cie img { max-width: 48px; max-height: 18px; object-fit: contain; }
+.logo-cie.mono { width: auto; min-width: 26px; height: 18px; padding: 0 4px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--border); font-size: 10.5px; font-weight: 700; letter-spacing: .02em; color: var(--ink-2); }
+:root[data-theme="dark"] .logo-cie img { background: #fff; border-radius: 3px; padding: 1px 2px; }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .logo-cie img { background: #fff; border-radius: 3px; padding: 1px 2px; } }
+.esc { display: inline-block; font-size: 12px; font-weight: 600; line-height: 18px; padding: 0 7px; border-radius: 999px; white-space: nowrap; }
+.esc + .esc { margin-left: 4px; }
+.esc.e0 { background: #e2f5e5; color: #006c10; }
+.esc.e1 { background: #fff1c7; color: #6e4b00; }
+.esc.e2 { background: #fde6da; color: #93380b; }
+:root[data-theme="dark"] .esc.e0 { background: rgba(10,172,35,.18); color: #53c556; }
+:root[data-theme="dark"] .esc.e1 { background: rgba(251,179,21,.16); color: #fbc54a; }
+:root[data-theme="dark"] .esc.e2 { background: rgba(241,138,89,.18); color: #f5a37c; }
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .esc.e0 { background: rgba(10,172,35,.18); color: #53c556; }
+  :root:where(:not([data-theme="light"])) .esc.e1 { background: rgba(251,179,21,.16); color: #fbc54a; }
+  :root:where(:not([data-theme="light"])) .esc.e2 { background: rgba(241,138,89,.18); color: #f5a37c; }
+}
+.filters .row-break { flex-basis: 100%; height: 0; }
+
+/* Affaires du jour */
+h2 { font-size: 17px; font-weight: 650; margin: 0 0 12px; }
+h2 small { font-weight: 400; color: var(--ink-2); font-size: 14px; margin-left: 6px; }
+.deals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 28px; }
+.deal { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 16px 14px; box-shadow: var(--shadow); cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 8px; }
+.deal:hover { border-color: var(--accent); }
+.deal .route { font-size: 15px; color: var(--ink-2); }
+.deal .route b { color: var(--ink); font-weight: 600; }
+.deal .price { font-size: 34px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.1; }
+.deal .price small { font-size: 14px; font-weight: 400; color: var(--ink-2); margin-left: 6px; letter-spacing: 0; }
+.deal .sub { font-size: 13.5px; color: var(--ink-2); }
+.deal svg { display: block; }
+.empty { color: var(--ink-2); padding: 18px 0; }
+
+/* Liste */
+.list { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+.list-head, .row { display: grid; grid-template-columns: minmax(220px, 1.6fr) 150px 190px 130px 96px 22px; gap: 14px; align-items: center; padding: 0 18px; }
+.list-head { height: 40px; font-size: 12px; font-weight: 600; color: var(--ink-2); border-bottom: 1px solid var(--grid); }
+.list-head .r, .row .r { text-align: right; }
+.row { min-height: 64px; border-bottom: 1px solid var(--grid); cursor: pointer; width: 100%; background: none; border-left: 0; border-right: 0; border-top: 0; text-align: left; }
+.row:hover { background: var(--surface-2); }
+.row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.row .t1 { font-weight: 600; }
+.row .t1 .arrow { color: var(--ink-3); font-weight: 400; margin: 0 5px; }
+.row .t2 { font-size: 13px; color: var(--ink-2); }
+.row .price { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.row .chev { color: var(--ink-3); transition: transform .15s; }
+.row[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.row[aria-expanded="true"] { background: var(--surface-2); }
+.more { display: block; width: 100%; height: 46px; border: 0; background: none; color: var(--accent); cursor: pointer; font-weight: 600; }
+.more:hover { background: var(--surface-2); }
+
+/* Indicateur */
+.ind { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; }
+.ind .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.ind.excellent .dot { background: var(--good); }
+.ind.bon .dot { background: transparent; box-shadow: inset 0 0 0 2.5px var(--good); }
+.ind.normal .dot { background: var(--neutral); }
+.ind.cher .dot { background: var(--serious); }
+.ind .pct { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ind.excellent .pct, .ind.bon .pct { color: var(--good-text); font-weight: 600; }
+.ind .lbl { font-weight: 550; }
+
+/* Détail */
+.detail { border-bottom: 1px solid var(--grid); padding: 18px 18px 22px; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr); gap: 26px; background: var(--surface); }
+.detail h3 { font-size: 14px; font-weight: 600; margin: 0 0 2px; }
+.detail .hint { font-size: 12.5px; color: var(--ink-2); margin: 0 0 10px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0 0; }
+.stat { background: var(--surface-2); border-radius: 10px; padding: 9px 11px; }
+.stat .k { font-size: 12px; color: var(--ink-2); }
+.stat .v { font-size: 17px; font-weight: 650; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; font-size: 13.5px; margin: 0 0 16px; }
+.facts dt { color: var(--ink-2); }
+.facts dd { margin: 0; }
+.links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.btn { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 9px; text-decoration: none; font-weight: 600; font-size: 14px; border: 1px solid var(--border); color: var(--ink); background: var(--surface); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn:hover { filter: brightness(1.05); }
+details.vals { margin-top: 10px; font-size: 13px; }
+details.vals summary { cursor: pointer; color: var(--ink-2); }
+details.vals table { border-collapse: collapse; margin-top: 6px; font-variant-numeric: tabular-nums; }
+details.vals td, details.vals th { padding: 2px 14px 2px 0; text-align: left; }
+details.vals th { color: var(--ink-2); font-weight: 500; }
+.vals-wrap { max-height: 180px; overflow: auto; }
+
+/* Graphiques */
+.chart { position: relative; }
+.chart svg { display: block; overflow: visible; }
+.chart text { fill: var(--ink-2); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.chart .lbl-strong { fill: var(--ink); font-weight: 650; font-size: 12.5px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 4px 18px rgba(0,0,0,.12); border-radius: 8px; padding: 6px 9px; font-size: 12.5px; white-space: nowrap; opacity: 0; transition: opacity .08s; z-index: 5; }
+.tip b { font-size: 14px; display: block; }
+.tip span { color: var(--ink-2); }
+footer { margin-top: 30px; color: var(--ink-2); font-size: 13px; display: grid; gap: 6px; }
+footer .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+
+@media (max-width: 900px) {
+  .deals { grid-template-columns: 1fr; }
+  .list-head { display: none; }
+  .row { grid-template-columns: 1fr auto; grid-template-areas: "a e" "b e" "c d"; gap: 4px 12px; padding: 12px 16px; }
+  .row > :nth-child(1) { grid-area: a; } .row > :nth-child(2) { grid-area: b; }
+  .row > :nth-child(3) { grid-area: c; } .row > :nth-child(4) { display: none; }
+  .row > :nth-child(5) { grid-area: e; } .row > :nth-child(6) { display: none; }
+  .detail { grid-template-columns: 1fr; padding: 16px; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .banner { display: block; }
+  .field select, .field input[type=search] { min-width: 0; width: 100%; }
+  .filters > label.field { flex: 1 1 140px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></span>Radar à billets</h1>
+    <div class="meta" id="meta">Chargement…</div>
+  </header>
+  <div id="banner"></div>
+
+  <section class="filters" aria-label="Filtres">
+    <div class="field"><span>Départ de</span><div class="chips" id="f-origins"></div></div>
+    <div class="row-break"></div>
+    <label class="field"><span>Partir en</span><select id="f-mois"></select></label>
+    <label class="field"><span>Destination</span><input type="search" id="f-q" placeholder="Ville ou pays…"></label>
+    <div class="field"><span>Budget max (A/R)</span><div class="budget"><input type="range" id="f-budget" min="50" max="1500" step="10"><output id="f-budget-out"></output></div></div>
+    <label class="toggle"><input type="checkbox" id="f-direct"> Vols directs</label>
+    <label class="toggle" id="f-suivies-box" hidden><input type="checkbox" id="f-suivies"> Mes destinations suivies</label>
+    <label class="field"><span>Trier par</span><select id="f-tri">
+      <option value="affaire">Meilleure affaire</option>
+      <option value="prix">Prix le plus bas</option>
+      <option value="km">Prix au kilomètre</option>
+      <option value="baisse">Plus forte baisse depuis hier</option>
+      <option value="loin">Le plus loin</option>
+    </select></label>
+  </section>
+
+  <h2>Les meilleures affaires du moment <small id="deals-sub"></small></h2>
+  <div class="deals" id="deals"></div>
+
+  <h2>Toutes les destinations <small id="count"></small></h2>
+  <div class="list" id="list" role="list"></div>
+
+  <footer>
+    <div class="legend">
+      <span class="ind excellent"><span class="dot"></span>Excellent : au moins 20 % sous le prix habituel</span>
+      <span class="ind bon"><span class="dot"></span>Bon prix : 8 à 20 % en dessous</span>
+      <span class="ind normal"><span class="dot"></span>Prix habituel</span>
+      <span class="ind cher"><span class="dot"></span>Cher : plus de 8 % au-dessus</span>
+    </div>
+    <div>Le <b>prix habituel</b> est la médiane des prix relevés sur ce trajet ces 60 derniers jours. Tant qu'un trajet a moins de 7 jours d'historique, il est comparé aux trajets de distance similaire (mention « estimé »).</div>
+    <div>Prix aller-retour en classe économique trouvés par les utilisateurs d'Aviasales dans les dernières 48 h (données Travelpayouts). Bagage en soute non garanti : vérifie toujours avant de réserver.</div>
+  </footer>
+</div>
+
+<script>
+"use strict";
+const S = { data: null, origins: new Set(), mois: "", budget: 1500, direct: false, suivies: false, q: "", tri: "affaire", limite: 50, ouvert: null, hist: {} };
+const $ = (id) => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+
+/* ---------- utilitaires ---------- */
+function h(tag, attrs, ...enfants) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v; else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const e of enfants.flat()) if (e != null && e !== false) el.append(e instanceof Node ? e : document.createTextNode(String(e)));
+  return el;
+}
+function s(tag, attrs, ...enfants) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null) el.setAttribute(k, v);
+  for (const e of enfants.flat()) if (e != null) el.append(e instanceof Node ? e : document.createTextNode(String(e)));
+  return el;
+}
+let fmtPrix;
+const prix = (v) => v == null ? "—" : fmtPrix.format(v);
+const dateCourte = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+const dateLongue = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
+const nomMois = (m) => new Date(m + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+const moisCourt = (m) => new Date(m + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "short" }).replace(".", "");
+const duree = (min) => min ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}` : "—";
+const sansAccent = (t) => (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const nuits = (r) => Math.round((new Date(r.ret) - new Date(r.dep)) / 864e5);
+const lieu = (c) => S.data.lieux[c] || { nom: c, pays: "" };
+const compagnie = (c) => S.data.compagnies[c] || c || "—";
+// Pastilles colorées : vert = direct, jaune = 1 escale, orange = 2 escales ou plus
+function escales(r) {
+  const a = r.escales, b = r.escales_retour;
+  const pastille = (n, prefixe) => n == null ? null : h("span", { class: `esc e${Math.min(n, 2)}` },
+    `${prefixe}${n === 0 ? "direct" : `${n} escale${n > 1 ? "s" : ""}`}`);
+  if (a === b) return pastille(a, "");
+  return [pastille(a, "aller "), pastille(b, "retour ")];
+}
+const escalesTxt = (r) => {
+  const a = r.escales, b = r.escales_retour;
+  if (a === 0 && b === 0) return "direct";
+  const t = (n) => n === 0 ? "direct" : `${n} escale${n > 1 ? "s" : ""}`;
+  return a === b ? t(a) : `aller ${t(a)} · retour ${t(b)}`;
+};
+// Drapeaux : fichiers locaux (dossier drapeaux/, projet flag-icons, licence MIT)
+function drapeau(code) {
+  const cc = lieu(code).cc;
+  if (!/^[a-z]{2}$/.test(cc || "")) return null;
+  return h("img", { class: "flag", src: `drapeaux/${cc}.svg`, alt: "", width: 20, height: 15, loading: "lazy", onerror: (e) => e.target.remove() });
+}
+// Logos : service d'images d'Aviasales (https://pics.avs.io/largeur/hauteur/CODE.png). Repli sur le code si absent.
+function logoCie(code) {
+  if (!/^[A-Z0-9]{2}$/.test(code || "")) return null;
+  const mono = () => { const m = h("span", { class: "logo-cie mono", "aria-hidden": "true" }, code); return m; };
+  const box = h("span", { class: "logo-cie", "aria-hidden": "true" });
+  const img = h("img", { src: `https://pics.avs.io/96/36/${code}.png`, alt: "", loading: "lazy",
+    onerror: () => box.replaceWith(mono()) });
+  box.append(img);
+  return box;
+}
+const LIBELLES = { excellent: "Excellent", bon: "Bon prix", normal: "Habituel", cher: "Cher" };
+
+/* ---------- chargement ---------- */
+async function charger() {
+  try {
+    const rep = await fetch("data/routes.json", { cache: "no-store" });
+    if (!rep.ok) throw new Error(rep.status);
+    S.data = await rep.json();
+  } catch (e) {
+    $("meta").textContent = "";
+    $("list").replaceChildren(h("div", { class: "empty", style: "padding:24px" },
+      "Pas encore de données. Lance le relevé des prix (voir le guide d'installation) puis recharge la page."));
+    return;
+  }
+  fmtPrix = new Intl.NumberFormat("fr-FR", { style: "currency", currency: S.data.devise || "EUR", maximumFractionDigits: 0 });
+  const nbVilles = S.data.departs.length;
+  $("meta").textContent = `Relevé du ${dateLongue(S.data.jour)} · ${S.data.routes.length} trajets suivis depuis ${nbVilles} villes`;
+  if (S.data.demo) {
+    $("banner").replaceChildren(h("div", { class: "banner" }, h("strong", {}, "Données simulées."),
+      h("span", {}, "Ceci est un aperçu du site avec des prix inventés pour la démo. Les vrais prix apparaîtront dès que ton relevé quotidien tournera avec ta clé Travelpayouts.")));
+  }
+  initFiltres();
+  rendre();
+}
+
+function initFiltres() {
+  const box = $("f-origins");
+  const tous = h("button", { class: "chip", "aria-pressed": "true", onclick: () => { S.origins.clear(); majChips(); rendre(); } }, "Toutes");
+  tous.dataset.v = "";
+  box.append(tous);
+  for (const d of S.data.departs) {
+    const b = h("button", { class: "chip", "aria-pressed": "false", title: d.aeroports.join(", "),
+      onclick: () => { S.origins.has(d.ville) ? S.origins.delete(d.ville) : S.origins.add(d.ville); majChips(); rendre(); } },
+      lieu(d.ville).nom);
+    b.dataset.v = d.ville;
+    box.append(b);
+  }
+  const sel = $("f-mois");
+  sel.append(h("option", { value: "" }, "N'importe quand"));
+  for (const m of S.data.mois) sel.append(h("option", { value: m }, nomMois(m)));
+  sel.onchange = () => { S.mois = sel.value; rendre(); };
+  const maxPrix = Math.ceil(Math.max(...S.data.routes.map((r) => r.prix)) / 50) * 50;
+  const bud = $("f-budget");
+  bud.max = Math.max(300, maxPrix); bud.value = bud.max; S.budget = +bud.max;
+  const majBudget = () => { S.budget = +bud.value; $("f-budget-out").textContent = +bud.value >= +bud.max ? "illimité" : prix(+bud.value); };
+  bud.oninput = () => { majBudget(); rendre(); };
+  majBudget();
+  $("f-direct").onchange = (e) => { S.direct = e.target.checked; rendre(); };
+  if ((S.data.suivies || []).length) {
+    $("f-suivies-box").hidden = false;
+    $("f-suivies-box").title = S.data.suivies.map((c) => lieu(c).nom).join(", ");
+    $("f-suivies").onchange = (e) => { S.suivies = e.target.checked; rendre(); };
+  }
+  $("f-q").oninput = (e) => { S.q = sansAccent(e.target.value.trim()); rendre(); };
+  $("f-tri").onchange = (e) => { S.tri = e.target.value; rendre(); };
+}
+function majChips() {
+  for (const b of $("f-origins").children) b.setAttribute("aria-pressed", b.dataset.v ? S.origins.has(b.dataset.v) : S.origins.size === 0);
+}
+
+/* ---------- filtrage ---------- */
+// Vue d'une route selon le mois choisi : prix, dates connues ou non, indicateur applicable ou non
+function vue(r) {
+  if (!S.mois) return { prix: r.prix, datesOk: true, indOk: true, ratio: r.ratio };
+  const p = r.mois[S.mois];
+  if (p == null) return null;
+  const memeMois = r.dep.startsWith(S.mois);
+  return { prix: p, datesOk: memeMois, indOk: memeMois, ratio: r.habituel ? p / r.habituel : r.ratio };
+}
+function filtrer() {
+  const out = [];
+  for (const r of S.data.routes) {
+    if (S.origins.size && !S.origins.has(r.o)) continue;
+    const v = vue(r);
+    if (!v || v.prix > S.budget) continue;
+    if (S.direct && !(r.escales === 0 && r.escales_retour === 0)) continue;
+    if (S.suivies && !r.suivi) continue;
+    if (S.q) {
+      const L = lieu(r.d);
+      if (!sansAccent(`${L.nom} ${L.pays} ${r.d}`).includes(S.q)) continue;
+    }
+    out.push({ r, v });
+  }
+  const cle = {
+    affaire: (x) => x.v.ratio ?? 9, prix: (x) => x.v.prix, km: (x) => x.r.km ? x.v.prix / x.r.km : 9e9,
+    baisse: (x) => x.r.veille ? (x.v.prix - x.r.veille) / x.r.veille : 9, loin: (x) => -(x.r.km || 0),
+  }[S.tri];
+  out.sort((a, b) => cle(a) - cle(b) || a.v.prix - b.v.prix);
+  return out;
+}
+
+/* ---------- rendu ---------- */
+function rendre() {
+  const liste = filtrer();
+  rendreAffaires(liste);
+  rendreListe(liste);
+}
+
+function indicateur(r, v) {
+  if (!v.indOk) {
+    return h("span", { class: "ind", title: "Le prix le plus bas de ce trajet est sur un autre mois" },
+      h("span", { class: "pct" }, `Moins cher en ${moisCourt(r.dep.slice(0, 7))} : ${prix(r.prix)}`));
+  }
+  if (!r.indicateur) return h("span", { class: "ind" }, h("span", { class: "pct" }, "Pas assez de recul"));
+  const estime = r.base === "distance";
+  const ecart = r.habituel && !estime ? Math.round((r.prix / r.habituel - 1) * 100) : null;
+  return h("span", { class: `ind ${r.indicateur}`,
+    title: estime ? "Comparé aux trajets de distance similaire (pas encore assez d'historique)" : `Prix habituel : ${prix(r.habituel)}` },
+    h("span", { class: "dot", "aria-hidden": "true" }),
+    h("span", { class: "lbl" }, LIBELLES[r.indicateur]),
+    ecart != null ? h("span", { class: "pct" }, `${ecart > 0 ? "+" : ecart < 0 ? "−" : ""}${Math.abs(ecart)} %`) : h("span", { class: "pct" }, "estimé"));
+}
+
+function rendreAffaires(liste) {
+  const top = liste.filter((x) => x.v.indOk && (x.r.indicateur === "excellent" || x.r.indicateur === "bon"))
+    .sort((a, b) => a.r.ratio - b.r.ratio).slice(0, 3);
+  $("deals-sub").textContent = !top.length ? "" : top.every((x) => x.r.base === "distance") ? "estimées d'après les trajets de distance similaire, en attendant l'historique" : "comparées au prix habituel de chaque trajet";
+  const box = $("deals");
+  if (!top.length) { box.replaceChildren(h("div", { class: "empty" }, "Aucune bonne affaire avec ces filtres pour l'instant.")); return; }
+  box.replaceChildren(...top.map(({ r }) => {
+    const ecart = r.habituel ? Math.round((1 - r.prix / r.habituel) * 100) : null;
+    return h("button", { class: "deal", onclick: () => ouvrir(r, true) },
+      h("div", { class: "route" }, lieu(r.o).nom, " → ", drapeau(r.d), h("b", {}, lieu(r.d).nom), `, ${lieu(r.d).pays}`),
+      h("div", { class: "price" }, prix(r.prix), r.habituel && r.base === "historique" ? h("small", {}, `au lieu de ${prix(r.habituel)} habituellement`) : null),
+      indicateur(r, { indOk: true }),
+      sparkline(r.courbe, 260, 34, r.habituel),
+      h("div", { class: "sub" }, `${dateCourte(r.dep)} → ${dateCourte(r.ret)} · ${nuits(r)} nuits · `, logoCie(r.compagnie), `${compagnie(r.compagnie)} · `, escales(r)));
+  }));
+}
+
+function rendreListe(liste) {
+  $("count").textContent = `${liste.length} trajet${liste.length > 1 ? "s" : ""}`;
+  const box = $("list");
+  const tete = h("div", { class: "list-head", role: "presentation" },
+    h("div", {}, "Trajet"), h("div", {}, "Dates"), h("div", {}, "Par rapport à d'habitude"), h("div", {}, "30 derniers jours"), h("div", { class: "r" }, "Prix A/R"), h("div", {}));
+  const lignes = [tete];
+  if (!liste.length) lignes.push(h("div", { class: "empty", style: "padding:18px" }, "Aucun trajet ne correspond à ces filtres."));
+  for (const { r, v } of liste.slice(0, S.limite)) {
+    const id = `${r.o}-${r.d}`;
+    const ouvertIci = S.ouvert === id;
+    const L = lieu(r.d);
+    const ligne = h("button", { class: "row", role: "listitem", "aria-expanded": ouvertIci ? "true" : "false", onclick: () => ouvrir(r) },
+      h("div", {}, h("div", { class: "t1" }, drapeau(r.o), lieu(r.o).nom, h("span", { class: "arrow" }, "→"), drapeau(r.d), L.nom, r.suivi ? h("span", { class: "tag", title: "Destination que tu suis : relevée chaque jour" }, "suivie") : null),
+        h("div", { class: "t2" }, `${L.pays} · `, logoCie(r.compagnie), `${compagnie(r.compagnie)} · `, escales(r))),
+      h("div", {}, v.datesOk ? h("div", {}, `${dateCourte(r.dep)} → ${dateCourte(r.ret)}`) : h("div", {}, `en ${nomMois(S.mois).split(" ")[0]}`),
+        h("div", { class: "t2" }, v.datesOk ? `${nuits(r)} nuits` : "dates sur Aviasales")),
+      h("div", {}, indicateur(r, v)),
+      h("div", {}, sparkline(r.courbe, 120, 30, null)),
+      h("div", { class: "price r" }, prix(v.prix)),
+      h("div", { class: "chev", "aria-hidden": "true" }, "›"));
+    ligne.dataset.id = id;
+    lignes.push(ligne);
+    if (ouvertIci) lignes.push(detail(r));
+  }
+  if (liste.length > S.limite) lignes.push(h("button", { class: "more", onclick: () => { S.limite += 50; rendre(); } }, `Afficher plus (${liste.length - S.limite} restants)`));
+  box.replaceChildren(...lignes);
+  if (S.ouvert) dessinerDetail();
+}
+
+async function ouvrir(r, defiler) {
+  const id = `${r.o}-${r.d}`;
+  S.ouvert = S.ouvert === id && !defiler ? null : id;
+  if (defiler) {
+    // s'assurer que la ligne est visible dans la liste
+    const liste = filtrer();
+    const pos = liste.findIndex((x) => x.r === r);
+    if (pos >= S.limite) S.limite = pos + 1;
+  }
+  if (S.ouvert && !S.hist[r.o]) {
+    try { S.hist[r.o] = await (await fetch(`data/history/${r.o}.json`, { cache: "no-store" })).json(); } catch { S.hist[r.o] = { jours: [], routes: {} }; }
+  }
+  rendre();
+  if (defiler) document.querySelector(`.row[data-id="${id}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function detail(r) {
+  const L = lieu(r.d);
+  const q = encodeURIComponent(`Flights from ${r.aeroport_dep || r.o} to ${r.d} on ${r.dep} through ${r.ret}`);
+  const delta = r.veille != null ? r.prix - r.veille : null;
+  return h("div", { class: "detail", id: "detail" },
+    h("div", {},
+      h("h3", {}, `Évolution du meilleur prix ${lieu(r.o).nom} → ${L.nom}`),
+      h("p", { class: "hint" }, "Prix aller-retour le plus bas relevé chaque jour, toutes dates de voyage confondues (6 prochains mois)."),
+      h("div", { class: "chart", id: "chart-hist" }),
+      h("div", { class: "stats" },
+        stat("Aujourd'hui", prix(r.prix)),
+        stat("Habituel", prix(r.habituel)),
+        stat("Plus bas vu", prix(r.min_vu)),
+        stat("Depuis hier", delta == null ? "—" : `${delta > 0 ? "+" : delta < 0 ? "−" : "±"}${prix(Math.abs(delta))}`)),
+      h("details", { class: "vals", id: "vals" }, h("summary", {}, "Voir les valeurs jour par jour"))),
+    h("div", {},
+      h("h3", {}, "Le meilleur billet du jour"),
+      h("dl", { class: "facts", style: "margin-top:8px" },
+        h("dt", {}, "Aller"), h("dd", {}, `${dateLongue(r.dep)} · ${r.aeroport_dep || r.o} → ${r.aeroport_arr || r.d} · ${duree(r.duree_aller)}`),
+        h("dt", {}, "Retour"), h("dd", {}, `${dateLongue(r.ret)} · ${duree(r.duree_retour)}`),
+        h("dt", {}, "Compagnie"), h("dd", {}, logoCie(r.compagnie), `${compagnie(r.compagnie)}${r.vol ? ` (vol ${r.compagnie}${r.vol})` : ""}`),
+        h("dt", {}, "Escales"), h("dd", {}, escales(r)),
+        h("dt", {}, "Distance"), h("dd", {}, r.km ? `${r.km.toLocaleString("fr-FR")} km · ${prix(r.eur_1000km)} les 1 000 km` : "—"),
+        h("dt", {}, "Suivi depuis"), h("dd", {}, `${r.jours_suivis} jour${r.jours_suivis > 1 ? "s" : ""}`)),
+      h("h3", {}, "Meilleur prix selon le mois de départ"),
+      h("div", { class: "chart", id: "chart-mois" }),
+      h("div", { class: "links" },
+        r.lien ? h("a", { class: "btn primary", href: r.lien, target: "_blank", rel: "noopener" }, "Voir sur Aviasales") : null,
+        h("a", { class: "btn", href: `https://www.google.com/travel/flights?q=${q}&hl=fr&curr=${S.data.devise}`, target: "_blank", rel: "noopener" }, "Comparer sur Google Flights"))));
+}
+const stat = (k, v) => h("div", { class: "stat" }, h("div", { class: "k" }, k), h("div", { class: "v" }, v));
+
+function dessinerDetail() {
+  const [o, d] = S.ouvert.split("-");
+  const r = S.data.routes.find((x) => x.o === o && x.d === d);
+  const H = S.hist[o];
+  const zone = $("chart-hist");
+  if (!r || !zone) return;
+  let jours = [], vals = [];
+  if (H && H.routes[d]) { jours = H.jours; vals = H.routes[d]; }
+  else { vals = r.courbe; jours = vals.map((_, i) => decalerJour(S.data.jour, i - vals.length + 1)); }
+  courbe(zone, jours, vals, r.habituel);
+  barresMois(document.getElementById("chart-mois"), S.data.mois, r.mois);
+  const det = $("vals");
+  const lignes = jours.map((j, i) => [j, vals[i]]).filter((x) => x[1] != null).reverse();
+  det.append(h("div", { class: "vals-wrap" }, h("table", {}, h("tr", {}, h("th", {}, "Date"), h("th", {}, "Meilleur prix")),
+    lignes.map(([j, v]) => h("tr", {}, h("td", {}, dateCourte(j)), h("td", {}, prix(v)))))));
+}
+function decalerJour(iso, n) { const t = new Date(iso + "T12:00:00"); t.setDate(t.getDate() + n); return t.toISOString().slice(0, 10); }
+
+/* ---------- graphiques ---------- */
+function sparkline(vals, w, hgt, ref) {
+  const pts = (vals || []).map((v, i) => [i, v]).filter((p) => p[1] != null);
+  const svg = s("svg", { width: w, height: hgt, viewBox: `0 0 ${w} ${hgt}`, role: "img", "aria-label": "Évolution du prix sur 30 jours" });
+  if (pts.length < 2) return svg;
+  const n = vals.length - 1 || 1;
+  const all = pts.map((p) => p[1]).concat(ref ? [ref] : []);
+  const lo = Math.min(...all), hi = Math.max(...all), pad = 4;
+  const x = (i) => pad + (i / n) * (w - 2 * pad - 4);
+  const y = (v) => hi === lo ? hgt / 2 : pad + (1 - (v - lo) / (hi - lo)) * (hgt - 2 * pad);
+  if (ref) svg.append(s("line", { x1: pad, x2: w - pad, y1: y(ref), y2: y(ref), stroke: "var(--grid)", "stroke-width": 1 }));
+  svg.append(s("path", { d: chemin(pts, x, y, vals), fill: "none", stroke: "var(--spark)", "stroke-width": 1.5, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+  const [li, lv] = pts[pts.length - 1];
+  svg.append(s("circle", { cx: x(li), cy: y(lv), r: 3.5, fill: "var(--accent)", stroke: "var(--surface)", "stroke-width": 2 }));
+  return svg;
+}
+// Chemin SVG qui s'interrompt sur les jours sans relevé
+function chemin(pts, x, y, vals) {
+  let d = "", prec = null;
+  for (const [i, v] of pts) { d += `${prec != null && i === prec + 1 ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`; prec = i; }
+  return d;
+}
+function graduations(lo, hi, n = 4) {
+  const brut = (hi - lo) / n, p = Math.pow(10, Math.floor(Math.log10(brut))), m = brut / p;
+  const pas = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p;
+  const t = [], fin = Math.ceil(hi / pas) * pas; for (let v = Math.floor(lo / pas) * pas; v <= fin + 1e-9; v += pas) t.push(Math.round(v));
+  return t;
+}
+
+function courbe(box, jours, vals, ref) {
+  box.replaceChildren();
+  const W = box.clientWidth || 600, Hh = 230, m = { l: 48, r: 64, t: 14, b: 26 };
+  const pts = vals.map((v, i) => [i, v]).filter((p) => p[1] != null);
+  if (!pts.length) { box.append(h("div", { class: "empty" }, "Pas encore d'historique.")); return; }
+  const vs = pts.map((p) => p[1]).concat(ref ? [ref] : []);
+  let ticks = graduations(Math.min(...vs) * 0.92, Math.max(...vs) * 1.05);
+  const lo = Math.max(0, ticks[0]), hi = ticks[ticks.length - 1];
+  ticks = ticks.filter((t) => t >= lo);
+  const n = Math.max(1, vals.length - 1);
+  const x = (i) => m.l + (i / n) * (W - m.l - m.r);
+  const y = (v) => m.t + (1 - (v - lo) / (hi - lo || 1)) * (Hh - m.t - m.b);
+  const svg = s("svg", { width: W, height: Hh, role: "img", "aria-label": "Évolution du meilleur prix jour par jour" });
+  for (const t of ticks) {
+    svg.append(s("line", { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), stroke: t === lo ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }));
+    svg.append(s("text", { x: m.l - 8, y: y(t) + 4, "text-anchor": "end" }, prix(t)));
+  }
+  const nbX = Math.min(vals.length, Math.max(2, Math.min(6, Math.floor((W - m.l - m.r) / 70))));
+  for (let k = 0; k < nbX; k++) {
+    const i = Math.round((k / Math.max(1, nbX - 1)) * n);
+    svg.append(s("text", { x: x(i), y: Hh - 6, "text-anchor": k === 0 ? "start" : k === nbX - 1 ? "end" : "middle" }, dateCourte(jours[i])));
+  }
+  // zone + ligne
+  let aire = "", prec = null, debut = null;
+  const fermer = (fin) => { aire += `L${x(fin).toFixed(1)},${y(lo)}L${x(debut).toFixed(1)},${y(lo)}Z`; };
+  for (const [i, v] of pts) {
+    if (prec == null || i !== prec + 1) { if (prec != null) fermer(prec); aire += `M${x(i).toFixed(1)},${y(v).toFixed(1)}`; debut = i; }
+    else aire += `L${x(i).toFixed(1)},${y(v).toFixed(1)}`;
+    prec = i;
+  }
+  fermer(prec);
+  svg.append(s("path", { d: aire, fill: "var(--accent-wash)" }));
+  if (ref) {
+    svg.append(s("line", { x1: m.l, x2: W - m.r, y1: y(ref), y2: y(ref), stroke: "var(--ink-3)", "stroke-width": 1 }));
+    svg.append(s("text", { x: W - m.r + 6, y: y(ref) + 4 }, "habituel"));
+  }
+  svg.append(s("path", { d: chemin(pts, x, y), fill: "none", stroke: "var(--accent)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+  const [li, lv] = pts[pts.length - 1];
+  svg.append(s("circle", { cx: x(li), cy: y(lv), r: 4.5, fill: "var(--accent)", stroke: "var(--surface)", "stroke-width": 2 }));
+  const yFin = ref && Math.abs(y(lv) - y(ref)) < 14 ? y(lv) + (y(lv) > y(ref) ? 14 : -8) : y(lv) + 4;
+  svg.append(s("text", { x: x(li) + 9, y: yFin, class: "lbl-strong" }, prix(lv)));
+  // survol
+  const croix = s("line", { y1: m.t, y2: Hh - m.b, stroke: "var(--axis)", "stroke-width": 1, opacity: 0 });
+  const point = s("circle", { r: 4.5, fill: "var(--accent)", stroke: "var(--surface)", "stroke-width": 2, opacity: 0 });
+  const zoneSurvol = s("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: Hh - m.t - m.b, fill: "transparent", tabindex: 0 });
+  svg.append(croix, point, zoneSurvol);
+  box.append(svg);
+  if (pts.length < 3) box.append(h("p", { class: "hint", style: "margin-top:6px" }, "Le suivi de ce trajet vient de commencer : la courbe se remplira jour après jour."));
+  const tip = h("div", { class: "tip" });
+  box.append(tip);
+  let courant = pts.length - 1;
+  const montrer = (k) => {
+    courant = Math.max(0, Math.min(pts.length - 1, k));
+    const [i, v] = pts[courant];
+    croix.setAttribute("x1", x(i)); croix.setAttribute("x2", x(i)); croix.setAttribute("opacity", 1);
+    point.setAttribute("cx", x(i)); point.setAttribute("cy", y(v)); point.setAttribute("opacity", 1);
+    tip.replaceChildren(h("b", {}, prix(v)), h("span", {}, dateLongue(jours[i])));
+    tip.style.opacity = 1;
+    const tw = tip.offsetWidth;
+    tip.style.left = `${Math.min(W - tw, Math.max(0, x(i) - tw / 2))}px`;
+    tip.style.top = `${Math.max(0, y(v) - 58)}px`;
+  };
+  const cacher = () => { croix.setAttribute("opacity", 0); point.setAttribute("opacity", 0); tip.style.opacity = 0; };
+  zoneSurvol.addEventListener("pointermove", (e) => {
+    const bx = svg.getBoundingClientRect(), px = e.clientX - bx.left;
+    const iCible = ((px - m.l) / (W - m.l - m.r)) * n;
+    let best = 0; for (let k = 1; k < pts.length; k++) if (Math.abs(pts[k][0] - iCible) < Math.abs(pts[best][0] - iCible)) best = k;
+    montrer(best);
+  });
+  zoneSurvol.addEventListener("pointerleave", cacher);
+  zoneSurvol.addEventListener("focus", () => montrer(courant));
+  zoneSurvol.addEventListener("blur", cacher);
+  zoneSurvol.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") { montrer(courant - 1); e.preventDefault(); }
+    if (e.key === "ArrowRight") { montrer(courant + 1); e.preventDefault(); }
+  });
+}
+
+function barresMois(box, mois, valeurs) {
+  box.replaceChildren();
+  const W = box.clientWidth || 300, Hh = 150, m = { t: 20, b: 22 };
+  const vs = mois.map((mm) => valeurs[mm]).filter((v) => v != null);
+  if (!vs.length) return;
+  const hi = Math.max(...vs), mini = Math.min(...vs);
+  const pasX = W / mois.length, bw = Math.min(24, pasX * 0.5);
+  const y = (v) => m.t + (1 - v / hi) * (Hh - m.t - m.b);
+  const svg = s("svg", { width: W, height: Hh, role: "img", "aria-label": "Meilleur prix par mois de départ" });
+  svg.append(s("line", { x1: 0, x2: W, y1: Hh - m.b, y2: Hh - m.b, stroke: "var(--axis)", "stroke-width": 1 }));
+  const tip = h("div", { class: "tip" });
+  mois.forEach((mm, k) => {
+    const cx = pasX * k + pasX / 2, v = valeurs[mm];
+    svg.append(s("text", { x: cx, y: Hh - 6, "text-anchor": "middle" }, moisCourt(mm)));
+    if (v == null) { svg.append(s("text", { x: cx, y: Hh - m.b - 6, "text-anchor": "middle" }, "–")); return; }
+    const top = y(v), bas = Hh - m.b, x0 = cx - bw / 2, rr = Math.min(4, (bas - top) / 2);
+    const d = `M${x0},${bas}V${top + rr}Q${x0},${top} ${x0 + rr},${top}H${x0 + bw - rr}Q${x0 + bw},${top} ${x0 + bw},${top + rr}V${bas}Z`;
+    const g = s("g", { tabindex: 0, role: "img", "aria-label": `${nomMois(mm)} : ${prix(v)}` });
+    g.append(s("rect", { x: cx - pasX / 2, y: m.t - 18, width: pasX, height: Hh - m.t + 18 - m.b, fill: "transparent" }));
+    const barre = s("path", { d, fill: v === mini ? "var(--accent)" : "var(--accent-soft)" });
+    g.append(barre);
+    g.append(s("text", { x: cx, y: top - 5, "text-anchor": "middle", class: v === mini ? "lbl-strong" : null }, prix(v)));
+    const on = () => { barre.style.opacity = 0.8; tip.replaceChildren(h("b", {}, prix(v)), h("span", {}, `départ en ${nomMois(mm)}`)); tip.style.opacity = 1;
+      tip.style.left = `${Math.min(W - tip.offsetWidth, Math.max(0, cx - tip.offsetWidth / 2))}px`; tip.style.top = `${Math.max(0, top - 62)}px`; };
+    const off = () => { barre.style.opacity = 1; tip.style.opacity = 0; };
+    g.addEventListener("pointerenter", on); g.addEventListener("pointerleave", off);
+    g.addEventListener("focus", on); g.addEventListener("blur", off);
+    svg.append(g);
+  });
+  box.append(svg, tip);
+}
+
+let attente;
+window.addEventListener("resize", () => { clearTimeout(attente); attente = setTimeout(() => { if (S.ouvert && S.data) rendre(); }, 150); });
+charger();
+</script>
+</body>
+</html>

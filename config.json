@@ -1,0 +1,9 @@
+{
+  "aeroports": ["CDG", "ORY", "BCN", "FRA", "GVA", "STR", "LUX", "LYS", "SXB", "BSL", "LHR"],
+  "destinations_suivies": ["AKL", "CHC", "ZQN", "SYD", "MEL", "BNE", "PER", "MCT", "WDH"],
+  "devise": "eur",
+  "mois_a_l_avance": 6,
+  "duree_sejour_min_jours": 2,
+  "duree_sejour_max_jours": 30,
+  "jours_historique": 120
+}
