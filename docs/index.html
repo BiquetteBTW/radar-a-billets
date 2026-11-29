@@ -492,8 +492,17 @@ function detail(r) {
       h("h3", {}, "Meilleur prix selon le mois de départ"),
       h("div", { class: "chart", id: "chart-mois" }),
       h("div", { class: "links" },
-        r.lien ? h("a", { class: "btn primary", href: r.lien, target: "_blank", rel: "noopener" }, "Voir sur Aviasales") : null,
+        r.lien ? h("a", { class: "btn primary", href: lienAviasales(r.lien), target: "_blank", rel: "noopener" }, "Voir sur Aviasales") : null,
         h("a", { class: "btn", href: `https://www.google.com/travel/flights?q=${q}&hl=fr&curr=${S.data.devise}`, target: "_blank", rel: "noopener" }, "Comparer sur Google Flights"))));
+}
+// Aviasales : version France (/fr-en/) et prix en euros. Le site n'existe pas en français.
+function lienAviasales(lien) {
+  try {
+    const u = new URL(lien);
+    if (u.hostname.endsWith("aviasales.com") && !/^\/[a-z]{2}-[a-z]{2}\//.test(u.pathname)) u.pathname = "/fr-en" + u.pathname;
+    u.searchParams.set("currency", (S.data.devise || "EUR").toLowerCase());
+    return u.toString();
+  } catch { return lien; }
 }
 const stat = (k, v) => h("div", { class: "stat" }, h("div", { class: "k" }, k), h("div", { class: "v" }, v));
 
